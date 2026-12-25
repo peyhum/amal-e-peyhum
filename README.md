@@ -1,8 +1,8 @@
 # Amal-e-Peyhum
 
-Blazor components for project management: a board, a Gantt chart, a calendar and a task table, with the buttons, menus, tabs, forms and dialogs around them.
+Open source project management for service businesses, as an online app that you host yourself.
 
-It is version 0.1, an early start. Names and parameters can still change, and there is no NuGet package yet.
+It is an early start. What exists today is the set of Blazor components the app will use, a demo of them, and the files to host it on Azure. Sign-in, saved data and projects are not built yet. Names and parameters can still change.
 
 ## See it
 
@@ -68,7 +68,48 @@ The colours are grey by default. Set the `--amal-` variables to use your own:
 
 The font is Inter when the page loads it, and the system font otherwise.
 
+## Host it on Azure
+
+The files in `infra` create one web app and one Azure SQL database. They use no passwords: you and the app both sign in to the database with Microsoft Entra.
+
+**Do not put real work in it yet.** There is no sign-in, so anyone with the address can open it. The app does not use the database yet either: it holds made-up data that is gone after a reload.
+
+You need an Azure subscription and the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli).
+
+1. Copy `infra/example.bicepparam` to `infra/main.bicepparam` and fill in your values. This gives you the object id:
+
+   ```powershell
+   az ad signed-in-user show --query id -o tsv
+   ```
+
+2. See what it would create. This changes nothing:
+
+   ```powershell
+   az group create --name amal --location canadacentral
+   az deployment group what-if --resource-group amal --parameters infra/main.bicepparam
+   ```
+
+3. Create it. The web server costs money from this point, so check the [App Service prices](https://azure.microsoft.com/pricing/details/app-service/linux/) first:
+
+   ```powershell
+   az deployment group create --resource-group amal --name main --parameters infra/main.bicepparam
+   ```
+
+4. Publish the app to it, using the `webAppName` that step 3 shows:
+
+   ```powershell
+   dotnet publish samples/Demo -c Release -o publish
+   Compress-Archive publish\* publish.zip -Force
+   az webapp deploy --resource-group amal --name <webAppName> --src-path publish.zip --type zip
+   ```
+
+The database uses Azure's [free offer](https://learn.microsoft.com/azure/azure-sql/database/free-offer) and pauses until the next month if the free amount runs out. Set `freeDatabase` to `false` for a paid one. When the app starts using the database, its identity will also need a user in it. That step will be added here then.
+
+To remove everything, delete the resource group.
+
 ## Known gaps
+
+- No sign-in and no saved data yet
 
 - No automated tests yet
 - Labels are in English only

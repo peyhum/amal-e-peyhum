@@ -2,3 +2,8 @@ bin/
 obj/
 .vs/
 *.user
+infra/main.bicepparam
+infra/*.json
+!infra/bicepconfig.json
+publish/
+publish.zip
