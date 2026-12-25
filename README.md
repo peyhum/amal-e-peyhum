@@ -4,6 +4,16 @@ Open source project management for service businesses, as an online app that you
 
 It is an early start. What exists today is the set of Blazor components the app will use, a demo of them, and the files to host it on Azure. Sign-in, saved data and projects are not built yet. Names and parameters can still change.
 
+![Gantt view: a bar from start to due for each task, with today marked](docs/images/gantt.png)
+
+| Board | Calendar |
+|---|---|
+| ![Board view: columns for to do, in progress and done](docs/images/board.png) | ![Calendar view: tasks on the day they are due](docs/images/calendar.png) |
+
+![Table view: tasks grouped by project, with person, status and due date](docs/images/table.png)
+
+These are from the demo. The projects and people are made up.
+
 ## See it
 
 You need the .NET 10 SDK or later.
