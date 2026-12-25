@@ -1,6 +1,6 @@
 # Amal-e-Peyhum
 
-Open source project management for service businesses, as an online app that you host yourself.
+Open source project management for service businesses, as an online app that you host yourself. Made by [Peyhum](https://www.peyhum.com), a finance engineering studio.
 
 It is an early start. What exists today is the set of Blazor components the app will use, a demo of them, and the files to host it on Azure. Sign-in, saved data and projects are not built yet. Names and parameters can still change.
 
@@ -124,6 +124,10 @@ To remove everything, delete the resource group.
 - No automated tests yet
 - Labels are in English only
 - No dark theme
+
+## Who makes it
+
+[Peyhum](https://www.peyhum.com) connects POS, payroll and accounting for multi-location businesses, automates their reporting and builds the analytics that owners decide with. We are building Amal-e-Peyhum in the open, and feedback is welcome in [Issues](https://github.com/peyhum/amal-e-peyhum/issues).
 
 ## Licence
 
