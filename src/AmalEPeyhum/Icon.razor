@@ -1,0 +1,6 @@
+@* One Feather icon. It says nothing to a screen reader, so the button or text around it must. *@
+<svg class="i" viewBox="0 0 24 24" aria-hidden="true">@((MarkupString)Icons.Paths.GetValueOrDefault(Name, ""))</svg>
+
+@code {
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+}

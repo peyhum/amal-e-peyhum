@@ -1,0 +1,12 @@
+<button type="button" role="@(Checked is null ? "menuitem" : "menuitemradio")" aria-checked="@(Checked is { } on ? (on ? "true" : "false") : null)" @onclick="OnClick">
+    @if (Checked == false) { <svg class="i gap" viewBox="0 0 24 24" aria-hidden="true"></svg> } else { <Icon Name="@(Checked == true ? "ok" : Icon)" /> }
+    <span>@Label</span>
+</button>
+
+@code {
+    [Parameter] public string Icon { get; set; } = "";
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    /// <summary>Set it when the menu is a choice between its items.</summary>
+    [Parameter] public bool? Checked { get; set; }
+    [Parameter] public EventCallback OnClick { get; set; }
+}

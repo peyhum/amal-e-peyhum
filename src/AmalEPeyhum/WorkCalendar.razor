@@ -1,0 +1,22 @@
+@inherits WorkView
+
+@* A month, with each item on the day it is due. On a phone it is a list of the days that have something. *@
+<div class="amal-cardhead amal-tnav"><h3 aria-live="polite">@Month.ToString("MMMM yyyy")</h3>
+    <div class="row"><IconButton Icon="left" Label="Earlier" OnClick="() => months--" /><button type="button" class="amal-btn tertiary" disabled="@(months == 0)" @onclick="() => months = 0">This month</button><IconButton Icon="right" Label="Later" OnClick="() => months++" /></div></div>
+<div class="scroll"><div class="amal-cal" role="list" aria-label="Work by due date">
+    @for (var i = 0; i < 7; i++) { <span class="dow" aria-hidden="true">@WorkText.Monday(Now).AddDays(i).ToString("ddd")</span> }
+    @for (var d = WorkText.Monday(Month); d < Month.AddMonths(1) || d.DayOfWeek != DayOfWeek.Monday; d = d.AddDays(1))
+    {
+        var date = d;
+        var on = Items.Where(i => i.Due == date).ToList();
+        <div @key="date" role="listitem" class="day @(date.Month == Month.Month ? "" : "out") @(on.Count == 0 ? "none" : "") @(date == Now ? "today" : "")"><span class="num" aria-label="@(Day(date) + (date == Now ? ", today" : ""))"><span class="short">@date.Day</span><span class="long">@Day(date)</span></span>
+            @foreach (var item in on) { <button type="button" class="amal-calitem" title="@item.Title" @onclick="() => OnOpen.InvokeAsync(item)"><span class="amal-dot @Statuses.Tone(item, Now)" aria-hidden="true"></span><span>@item.Title<span class="sr">, @Statuses.Describe(item, Now)</span></span></button> }</div>
+    }
+</div>
+@if (Undated > 0) { <p class="amal-quiet pad">@Undated @(Undated == 1 ? "item has" : "items have") no due date.</p> }</div>
+
+@code {
+    private int months;
+    private DateOnly Month => new DateOnly(Now.Year, Now.Month, 1).AddMonths(months);
+    private int Undated => Items.Count(i => i.Due is null);
+}

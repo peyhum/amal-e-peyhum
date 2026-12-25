@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="samples/Demo/Demo.csproj" />
+  <Project Path="src/AmalEPeyhum/AmalEPeyhum.csproj" />
+</Solution>

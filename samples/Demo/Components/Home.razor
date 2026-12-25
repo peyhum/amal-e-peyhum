@@ -1,0 +1,78 @@
+@page "/"
+@rendermode InteractiveServer
+
+<div class="amal demo">
+    <div class="amal-toolbar" role="toolbar" aria-label="Work">
+        <button type="button" class="amal-btn" @onclick="() => Edit(null)"><Icon Name="plus" />Add</button>
+        <span class="sep"></span>
+        <DropMenu><Trigger><Icon Name="all" /><span>Group: @group.ToLowerInvariant()</span><Icon Name="down" /></Trigger><ChildContent>
+            @foreach (var g in Groups.Keys) { <MenuItem Label="@g" Checked="group == g" OnClick="() => group = g" /> }
+        </ChildContent></DropMenu>
+    </div>
+    <Tabs Items="Views" Selected="@view" SelectedChanged="v => view = v" Label="View" />
+    <main>
+        @switch (view)
+        {
+            case "Board": <WorkBoard Items="items" OnOpen="Edit" OnMove="m => Save(m.Item with { Status = m.Status })" /> break;
+            case "Gantt": <WorkGantt Items="items" OnOpen="Edit" /> break;
+            case "Calendar": <WorkCalendar Items="items" OnOpen="Edit" /> break;
+            default: <WorkTable Items="Sorted" GroupBy="Groups[group]" OnOpen="Edit" OnToggle="@(i => Save(i with { Status = i.Status == "done" ? "to_do" : "done" }))" /> break;
+        }
+    </main>
+    @if (form is not null)
+    {
+        <Dialog Title="@(editing is null ? "Add task" : "Edit task")" Action="Save" OnSubmit="Submit" OnClose="() => form = null">
+            <FormField Form="form" Name="title" Label="Task" />
+            <FormField Form="form" Name="project" Label="Project" />
+            <FormField Form="form" Name="person" Label="Person" />
+            <FormField Form="form" Name="status" Label="Status" Options="WorkStatus.Defaults.Select(s => (s.Value, s.Label))" />
+            <FormField Form="form" Name="start" Label="Start (optional)" Type="date" />
+            <FormField Form="form" Name="due" Label="Due" Type="date" />
+        </Dialog>
+    }
+</div>
+
+@code {
+    private static readonly Tabs.Tab[] Views = [new("Table", "list"), new("Board", "board"), new("Gantt", "gantt"), new("Calendar", "calendar")];
+    private static readonly Dictionary<string, Func<WorkItem, string?>?> Groups = new() { ["Project"] = i => i.Project ?? "No project", ["Person"] = i => i.Person ?? "Nobody yet", ["None"] = null };
+    private static readonly DateOnly Today = DateOnly.FromDateTime(DateTime.Now);
+
+    private string view = "Table", group = "Project";
+    private FormValues? form;
+    private WorkItem? editing;
+
+    // Made up. Nothing is saved: reload the page to start again.
+    private List<WorkItem> items =
+    [
+        new("1", "Agree the goals") { Project = "New website", Person = "Sana", Status = "done", Start = Today.AddDays(-9), Due = Today.AddDays(-6) },
+        new("2", "Draw the pages") { Project = "New website", Person = "Omar", Status = "in_progress", Start = Today.AddDays(-4), Due = Today.AddDays(3) },
+        new("3", "Write the words") { Project = "New website", Person = "Sana", Due = Today.AddDays(-1) },
+        new("4", "Build and test") { Project = "New website", Person = "Omar", Start = Today.AddDays(4), Due = Today.AddDays(15) },
+        new("5", "Book the room") { Project = "Spring workshop", Person = "Lena", Status = "done", Due = Today.AddDays(-2) },
+        new("6", "Send the invitations") { Project = "Spring workshop", Due = Today.AddDays(6) },
+        new("7", "Choose a date for the review") { Person = "Lena" },
+    ];
+
+    private IReadOnlyList<WorkItem> Sorted => items.OrderBy(i => Groups[group]?.Invoke(i)).ThenBy(i => i.Due ?? DateOnly.MaxValue).ToList();
+    private void Save(WorkItem item) => items = items.Any(i => i.Id == item.Id) ? items.Select(i => i.Id == item.Id ? item : i).ToList() : [.. items, item];
+
+    private void Edit(WorkItem? item)
+    {
+        (editing, form) = (item, new());
+        (form["title"], form["project"], form["person"], form["status"]) = (item?.Title!, item?.Project!, item?.Person!, item?.Status ?? "to_do");
+        form.Date("start", item?.Start);
+        form.Date("due", item?.Due);
+    }
+
+    private Task<string?> Submit()
+    {
+        var (start, due) = (form!.Date("start"), form.Date("due"));
+        string? Text(string name) => form[name].Trim() is { Length: > 0 } text ? text : null;
+        var problem = Text("title") is null ? "Enter the task." : start is not null && due is null ? "Add a due date, or clear the start date." : start > due ? "The start date is after the due date." : null;
+        if (problem is not null) return Task.FromResult<string?>(problem);
+        Save(new(editing?.Id ?? Guid.NewGuid().ToString(), Text("title")!) { Project = Text("project"), Person = Text("person"), Status = form["status"], Start = start, Due = due });
+        form = null;
+        StateHasChanged();
+        return Task.FromResult<string?>(null);
+    }
+}

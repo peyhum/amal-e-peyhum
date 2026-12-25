@@ -1,0 +1,17 @@
+<section class="amal-card">
+    @if (Title is not null || Aside is not null)
+    {
+        <div class="amal-cardhead">
+            @if (Note is null) { <h3>@Title</h3> } else { <div>@if (Title is not null) { <h3>@Title</h3> }<p class="amal-quiet">@Note</p></div> }
+            @Aside
+        </div>
+    }
+    @ChildContent
+</section>
+
+@code {
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public string? Note { get; set; }
+    [Parameter] public RenderFragment? Aside { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

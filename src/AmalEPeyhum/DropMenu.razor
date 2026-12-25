@@ -1,0 +1,17 @@
+@* A button that opens a menu under it. amal.js closes it on Escape or a click elsewhere, and moves with the arrow keys. *@
+<div class="pop">
+    <button type="button" class="@Class" data-menu @attributes="Attributes" aria-haspopup="true" aria-expanded="@(open ? "true" : "false")" aria-label="@Label" title="@Label" @onclick="() => open = !open">@Trigger</button>
+    @if (open)
+    {
+        <div class="amal-menu" role="menu" @onclick="() => open = false">@ChildContent</div>
+    }
+</div>
+
+@code {
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? Attributes { get; set; }
+    private bool open;
+    [Parameter, EditorRequired] public RenderFragment Trigger { get; set; } = null!;
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = null!;
+    [Parameter] public string Class { get; set; } = "amal-tool";
+    [Parameter] public string? Label { get; set; }
+}

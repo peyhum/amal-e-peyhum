@@ -1,0 +1,46 @@
+@inherits WorkView
+@inject IJSRuntime JS
+
+@* A bar from start to due for each item, four weeks at a time and two on a phone. *@
+<div class="amal-cardhead amal-tnav"><h3 aria-live="polite">@Day(First) to @Day(First.AddDays(days - 1))</h3>
+    <div class="row"><IconButton Icon="left" Label="Earlier" OnClick="() => weeks--" /><button type="button" class="amal-btn tertiary" disabled="@(weeks == 0)" @onclick="() => weeks = 0">This week</button><IconButton Icon="right" Label="Later" OnClick="() => weeks++" /></div></div>
+@if (Items.Count == 0) { <p class="amal-quiet pad">Nothing to show.</p> }
+else
+{
+    <div class="scroll"><div class="amal-gantt">
+        <div class="line head"><span>Task</span><div class="days" style="@Columns">@for (var i = 0; i < days; i += 7) { <span style="grid-column:@(i + 1)/span 7">@Day(First.AddDays(i))</span> }</div></div>
+        @foreach (var item in Items.OrderBy(i => i.Start ?? i.Due ?? DateOnly.MaxValue).ThenBy(i => i.Title))
+        {
+            <div class="line" @key="item.Id" @onclick="() => OnOpen.InvokeAsync(item)">
+                <div class="name"><button type="button" class="amal-open">@item.Title</button><span class="amal-quiet"><span class="amal-dot @Statuses.Tone(item, Now)" aria-hidden="true"></span> @item.Project<span class="sr">, @Statuses.Describe(item, Now)</span></span></div>
+                <div class="days" style="@Columns" aria-hidden="true">@if (From(Now) is >= 0 and var now && now < days) { <span class="today" style="grid-area:1/@(now + 1)"></span> }@Bar(item)</div>
+            </div>
+        }
+    </div></div>
+}
+
+@code {
+    private int weeks, days = 28;
+
+    private DateOnly First => WorkText.Monday(Now).AddDays(7 * weeks);
+    private string Columns => $"grid-template-columns:repeat({days},minmax(0,1fr))";
+    private int From(DateOnly date) => date.DayNumber - First.DayNumber;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || !await JS.InvokeAsync<bool>("amal.small")) return;
+        days = 14;
+        StateHasChanged();
+    }
+
+    private RenderFragment Bar(WorkItem item)
+    {
+        if (item.Due is not { } due) return @<span class="off">No date</span>;
+        var start = item.Start is { } s && s <= due ? s : due;
+        if (From(due) < 0) return @<span class="off"><Icon Name="left" />@Day(due)</span>;
+        if (From(start) >= days) return @<span class="off end">@Day(start)<Icon Name="right" /></span>;
+        var (first, last) = (Math.Max(0, From(start)), Math.Min(days - 1, From(due)));
+        var tone = Statuses.Of(item).Stage switch { WorkStage.Done => "done", WorkStage.Doing => "now", _ => "ahead" } + (Statuses.Late(item, Now) ? " late" : "");
+        return @<span class="bar @tone" style="grid-area:1/@(first + 1)/2/@(last + 2)"></span>;
+    }
+}

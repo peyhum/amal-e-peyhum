@@ -1,0 +1,41 @@
+@* Every kind of field, in the one shared box. The value lives in the form, under Name. *@
+@if (Type == "check")
+{
+    <label class="amal-check"><input type="checkbox" checked="@(Form[Name] == "on")" @onchange="@(e => Set(true.Equals(e.Value) ? "on" : null))"><span>@Label</span></label>
+}
+else
+{
+    <label class="amal-field">
+        <span>@Label</span>
+        @if (Options is not null)
+        {
+            <span class="amal-pick">
+                <select class="amal-control" value="@Form[Name]" @onchange="e => Set(e.Value)">
+                    @foreach (var (value, label) in Options) { <option value="@value" selected="@(value == Form[Name])">@label</option> }
+                </select>
+                <Icon Name="down" />
+            </span>
+        }
+        else if (Type == "area") { <textarea class="amal-control" rows="@Rows" value="@Form[Name]" @oninput="e => Set(e.Value)"></textarea> }
+        else if (Type == "date") { <span class="amal-pick"><input class="amal-control" type="date" value="@Form[Name]" @onchange="e => Set(e.Value)"><Icon Name="calendar" /></span> }
+        else { <input class="amal-control" type="@(Type == "number" ? "text" : Type)" inputmode="@(Type == "number" ? "decimal" : null)" value="@Form[Name]" @oninput="e => Set(e.Value)"> }
+        @if (Help is not null) { <small>@Help</small> }
+    </label>
+}
+
+@code {
+    [Parameter, EditorRequired] public FormValues Form { get; set; } = null!;
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public string Type { get; set; } = "text";
+    [Parameter] public int Rows { get; set; } = 3;
+    [Parameter] public string? Help { get; set; }
+    [Parameter] public IEnumerable<(string Value, string Label)>? Options { get; set; }
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private Task Set(object? value)
+    {
+        Form[Name] = value?.ToString() ?? "";
+        return OnChanged.InvokeAsync();
+    }
+}

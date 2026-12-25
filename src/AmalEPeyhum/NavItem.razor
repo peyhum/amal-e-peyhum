@@ -1,0 +1,11 @@
+<button type="button" class="@Class amal-nav @(Selected ? "on" : "")" aria-current="@(Selected ? "true" : null)" title="@Help" @onclick="OnClick"><Icon Name="@Icon" /><span>@Label</span><span class="n">@Count</span></button>
+
+@code {
+    [Parameter, EditorRequired] public string Icon { get; set; } = "";
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public int Count { get; set; }
+    [Parameter] public bool Selected { get; set; }
+    [Parameter] public string? Help { get; set; }
+    [Parameter] public string Class { get; set; } = "";
+    [Parameter] public EventCallback OnClick { get; set; }
+}

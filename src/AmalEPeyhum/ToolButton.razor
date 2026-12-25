@@ -1,0 +1,10 @@
+<button type="button" class="amal-tool" @attributes="Attributes" aria-pressed="@(Pressed is { } on ? (on ? "true" : "false") : null)" aria-label="@(IconOnly ? Label : null)" title="@(IconOnly ? Label : null)" @onclick="OnClick"><Icon Name="@Icon" />@if (!IconOnly) { <span class="w">@Label</span> }</button>
+
+@code {
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? Attributes { get; set; }
+    [Parameter, EditorRequired] public string Icon { get; set; } = "";
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public bool IconOnly { get; set; }
+    [Parameter] public bool? Pressed { get; set; }
+    [Parameter] public EventCallback OnClick { get; set; }
+}

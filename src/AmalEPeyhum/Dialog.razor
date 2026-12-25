@@ -1,0 +1,55 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@* A form in a centred dialog. OnSubmit returns the problem to show, or null when it worked. *@
+<div class="amal-overlay" @ref="overlay">
+    <form class="amal-dialog @(Wide ? "wide" : "")" role="dialog" aria-modal="true" aria-label="@Title" autocomplete="off" @onsubmit="Submit" @onsubmit:preventDefault>
+        <header>@Title</header>
+        <div class="body">
+            @if (error is not null) { <p class="amal-error" role="alert">@error</p> }
+            @ChildContent
+        </div>
+        <footer>
+            <button type="button" class="amal-btn secondary" data-esc @onclick="OnClose">@(Action is null ? "Close" : "Cancel")</button>
+            @if (Action is not null) { <button class="amal-btn @(Danger ? "destructive" : "")" disabled="@busy">@Action</button> }
+        </footer>
+    </form>
+</div>
+
+@code {
+    private ElementReference overlay;
+    private bool opened;
+    private string? error;
+    private bool busy;
+
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Action { get; set; }
+    [Parameter] public bool Danger { get; set; }
+    [Parameter] public bool Wide { get; set; }
+    [Parameter] public Func<Task<string?>>? OnSubmit { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        opened = true;
+        await JS.InvokeVoidAsync("amal.opened", overlay);
+    }
+
+    private async Task Submit()
+    {
+        if (busy || OnSubmit is null) return;
+        busy = true;
+        error = null;
+        try { error = await OnSubmit(); }
+        finally { busy = false; }
+        if (error is not null) await JS.InvokeVoidAsync("amal.top", overlay);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (!opened) return;
+        try { await JS.InvokeVoidAsync("amal.closed"); } catch (JSDisconnectedException) { }
+    }
+}

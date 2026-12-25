@@ -1,0 +1,34 @@
+@inherits WorkView
+
+@* A row for each item, in groups if you give GroupBy. The groups keep the order of the items. *@
+@if (Items.Count == 0) { <p class="amal-quiet pad">Nothing to show.</p> }
+else
+{
+    <table class="amal-grid amal-tasktable"><thead><tr>@if (OnToggle.HasDelegate) { <th scope="col" class="tick"><span class="sr">Done</span></th> }<th scope="col">Task</th><th scope="col" class="mid">Project</th><th scope="col" class="mid">Person</th><th scope="col" class="mid">Status</th><th scope="col">Due</th></tr></thead>
+        @foreach (var group in Items.GroupBy(i => GroupBy?.Invoke(i) ?? ""))
+        {
+            <tbody @key="group.Key">
+                @if (group.Key != "") { <tr class="band"><th scope="rowgroup" colspan="@(OnToggle.HasDelegate ? 6 : 5)">@group.Key <span class="amal-quiet">@group.Count()</span></th></tr> }
+                @foreach (var item in group)
+                {
+                    var done = Statuses.Of(item).Stage == WorkStage.Done;
+                    <tr @key="item.Id" @onclick="() => OnOpen.InvokeAsync(item)">
+                        @if (OnToggle.HasDelegate) { <td class="tick" @onclick:stopPropagation="true"><input type="checkbox" class="amal-box" aria-label="Done: @item.Title" checked="@done" @onchange="() => OnToggle.InvokeAsync(item)"></td> }
+                        <td><button type="button" class="amal-open @(done ? "amal-quiet" : "")">@item.Title</button><span class="amal-quiet under">@item.Project</span></td>
+                        <td class="mid">@item.Project</td>
+                        <td class="mid nowrap">@if (item.Person is null) { <span class="amal-quiet">Nobody yet</span> } else { @item.Person }</td>
+                        <td class="mid nowrap">@Statuses.Of(item).Label</td>
+                        <td class="nowrap">@if (Statuses.Late(item, Now)) { <span class="amal-late">@Day(item.Due)<span class="sr"> overdue</span></span> } else if (item.Due is null) { <span class="amal-quiet">No date</span> } else { @Day(item.Due) }</td>
+                    </tr>
+                }
+            </tbody>
+        }
+    </table>
+}
+
+@code {
+    /// <summary>The heading an item goes under, such as i => i.Project.</summary>
+    [Parameter] public Func<WorkItem, string?>? GroupBy { get; set; }
+    /// <summary>The tick box of an item was used. Without this there is no tick box.</summary>
+    [Parameter] public EventCallback<WorkItem> OnToggle { get; set; }
+}

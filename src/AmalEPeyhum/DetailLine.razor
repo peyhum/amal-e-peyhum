@@ -1,0 +1,12 @@
+@if (ChildContent is not null || !string.IsNullOrWhiteSpace(Value))
+{
+    <div class="amal-line"><Icon Name="@Icon" /><dt>@Label</dt><dd class="@Class">@Value@ChildContent</dd></div>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Icon { get; set; } = "";
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public string Class { get; set; } = "";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

@@ -1,0 +1,59 @@
+@inherits WorkView
+@inject IJSRuntime JS
+
+@* A column for each status. Drag a card, or press Shift with the left or right arrow, to move it. *@
+<div class="amal-board">
+    @foreach (var status in Statuses)
+    {
+        var column = Items.Where(i => Statuses.Of(i) == status).ToList();
+        <section class="amal-col @(over == status.Value ? "over" : "")" aria-label="@status.Label" @ondragenter="() => over = status.Value" @ondragover:preventDefault @ondrop="() => Drop(status.Value)">
+            <h2>@status.Label<span class="amal-quiet">@column.Count</span></h2>
+            <div>
+                @foreach (var item in column)
+                {
+                    <button @key="item.Id" type="button" class="amal-boardcard" data-item="@item.Id" draggable="@(OnMove.HasDelegate ? "true" : "false")" aria-keyshortcuts="@(OnMove.HasDelegate ? "Shift+ArrowLeft Shift+ArrowRight" : null)"
+                            @ondragstart="() => dragged = item" @ondragend="() => (dragged, over) = (null, null)" @onclick="() => OnOpen.InvokeAsync(item)" @onkeydown="e => Key(e, item)">
+                        <span class="amal-strong">@item.Title</span>
+                        @if (item.Project is not null) { <br><span class="amal-quiet">@item.Project</span> }
+                        <br>@WorkText.Join((Statuses.Late(item, Now) ? "Late, " : "") + Day(item.Due), item.Person)
+                    </button>
+                }
+                @if (column.Count == 0) { <p class="amal-quiet">None</p> }
+            </div>
+        </section>
+    }
+</div>
+
+@code {
+    private WorkItem? dragged;
+    private string? over, refocus;
+
+    /// <summary>A card was moved. Save it, then pass the changed items back. Without this, cards do not move.</summary>
+    [Parameter] public EventCallback<WorkMove> OnMove { get; set; }
+
+    private async Task Drop(string status)
+    {
+        var item = dragged;
+        (dragged, over) = (null, null);
+        if (item is not null) await Move(item, status);
+    }
+
+    private async Task Key(KeyboardEventArgs e, WorkItem item)
+    {
+        if (!e.ShiftKey || e.Key is not ("ArrowLeft" or "ArrowRight")) return;
+        var at = Statuses.ToList().IndexOf(Statuses.Of(item)) + (e.Key == "ArrowRight" ? 1 : -1);
+        if (at < 0 || at >= Statuses.Count) return;
+        refocus = item.Id;
+        await Move(item, Statuses[at].Value);
+    }
+
+    private Task Move(WorkItem item, string status) => Statuses.Of(item).Value == status ? Task.CompletedTask : OnMove.InvokeAsync(new(item, status));
+
+    // The card is drawn again in its new column, so the keyboard has to follow it there.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (refocus is not { } id) return;
+        refocus = null;
+        await JS.InvokeVoidAsync("amal.focusItem", id);
+    }
+}
