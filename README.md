@@ -125,4 +125,8 @@ To remove everything, delete the resource group.
 - Labels are in English only
 - No dark theme
 
+## Licence
+
+MIT. See [LICENSE](LICENSE).
+
 The icons are [Feather](https://github.com/feathericons/feather), under the MIT licence. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
